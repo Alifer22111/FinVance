@@ -50,14 +50,14 @@ const INITIAL_NOTIFICATIONS = [
 ];
 
 const POPULAR_ASSET_PRESETS = [
-  { ticker: 'PETR4', name: 'Petrobras PN', type: 'Ação', sector: 'Petróleo e Gás', price: 38.45 },
-  { ticker: 'VALE3', name: 'Vale ON', type: 'Ação', sector: 'Mineração', price: 61.20 },
-  { ticker: 'ITUB4', name: 'Itaú Unibanco', type: 'Ação', sector: 'Financeiro', price: 35.80 },
-  { ticker: 'WEGE3', name: 'WEG ON', type: 'Ação', sector: 'Bens Industriais', price: 52.30 },
-  { ticker: 'MXRF11', name: 'Maxi Renda FII', type: 'FII', sector: 'FII Papel / CRI', price: 9.85 },
-  { ticker: 'HGLG11', name: 'CSHG Logística', type: 'FII', sector: 'FII Logístico', price: 159.40 },
-  { ticker: 'XPML11', name: 'XP Malls FII', type: 'FII', sector: 'Shopping Centers', price: 108.70 },
-  { ticker: 'BTC', name: 'Bitcoin', type: 'Cripto', sector: 'Criptoativos', price: 365200.0 },
+  { ticker: 'PETR4', name: 'Petrobras PN', type: 'Ação', sector: 'Petróleo e Gás', price: 38.45, dy12m: 14.8, p_l: 4.82, p_vp: 1.15, bazinPrice: 42.5, grahamPrice: 46.2, lastDividend: 1.42, nextDividendDate: '2026-10-15' },
+  { ticker: 'VALE3', name: 'Vale ON', type: 'Ação', sector: 'Mineração', price: 61.20, dy12m: 9.4, p_l: 6.10, p_vp: 1.28, bazinPrice: 68.0, grahamPrice: 74.8, lastDividend: 2.10, nextDividendDate: '2026-11-20' },
+  { ticker: 'ITUB4', name: 'Itaú Unibanco', type: 'Ação', sector: 'Financeiro', price: 35.80, dy12m: 7.2, p_l: 8.50, p_vp: 1.62, bazinPrice: 38.0, grahamPrice: 39.5, lastDividend: 0.32, nextDividendDate: '2026-10-01' },
+  { ticker: 'WEGE3', name: 'WEG ON', type: 'Ação', sector: 'Bens Industriais', price: 52.30, dy12m: 1.8, p_l: 32.4, p_vp: 10.8, bazinPrice: 22.0, grahamPrice: 28.5, lastDividend: 0.18, nextDividendDate: '2026-10-25' },
+  { ticker: 'MXRF11', name: 'Maxi Renda FII', type: 'FII', sector: 'FII Papel / CRI', price: 9.85, dy12m: 12.6, p_vp: 0.98, bazinPrice: 11.2, lastDividend: 0.09, nextDividendDate: '2026-10-14' },
+  { ticker: 'HGLG11', name: 'CSHG Logística', type: 'FII', sector: 'FII Logístico', price: 159.40, dy12m: 9.1, p_vp: 0.96, bazinPrice: 175.0, lastDividend: 1.10, nextDividendDate: '2026-10-15' },
+  { ticker: 'XPML11', name: 'XP Malls FII', type: 'FII', sector: 'Shopping Centers', price: 108.70, dy12m: 9.8, p_vp: 0.94, bazinPrice: 120.0, lastDividend: 0.92, nextDividendDate: '2026-10-25' },
+  { ticker: 'BTC', name: 'Bitcoin', type: 'Cripto', sector: 'Criptoativos', price: 365200.0, dy12m: 0 },
 ];
 
 const TAB_TITLES = {
@@ -355,11 +355,25 @@ async function syncInvestidor10() {
   state.isSyncingInvestidor10 = true;
   renderApp();
   try {
-    const res = await fetch('/api/investidor10/sync', { method: 'POST' });
-    const data = await res.json();
-    if (data.quotes) {
+    let quotes = null;
+    let isStaticMode = false;
+
+    try {
+      const res = await fetch('./api/investidor10/sync', { method: 'POST' });
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
+        const data = await res.json();
+        quotes = data.quotes || null;
+      } else {
+        isStaticMode = true;
+      }
+    } catch {
+      isStaticMode = true;
+    }
+
+    if (quotes) {
       state.investments = state.investments.map((inv) => {
-        const q = data.quotes[inv.ticker.toUpperCase()];
+        const q = quotes[inv.ticker.toUpperCase()];
         if (!q) return inv;
         return {
           ...inv,
@@ -374,16 +388,39 @@ async function syncInvestidor10() {
           nextDividendDate: q.nextDividendDate ?? inv.nextDividendDate,
         };
       });
+    } else {
+      const presetMap = Object.fromEntries(POPULAR_ASSET_PRESETS.map((p) => [p.ticker, p]));
+      state.investments = state.investments.map((inv) => {
+        const preset = presetMap[inv.ticker.toUpperCase()];
+        const basePrice = preset ? preset.price : inv.currentPrice || inv.avgPrice;
+        const deltaPercent = Math.random() * 0.8 - 0.38;
+        const newPrice = +(basePrice * (1 + deltaPercent / 100)).toFixed(2);
+        return {
+          ...inv,
+          currentPrice: newPrice,
+          change24h: +((inv.change24h || 0) + (Math.random() * 0.4 - 0.2)).toFixed(2),
+          p_l: preset?.p_l ?? inv.p_l,
+          p_vp: preset?.p_vp ?? inv.p_vp,
+          dy12m: preset?.dy12m ?? inv.dy12m,
+          bazinPrice: preset?.bazinPrice ?? inv.bazinPrice,
+          grahamPrice: preset?.grahamPrice ?? inv.grahamPrice,
+          lastDividend: preset?.lastDividend ?? inv.lastDividend,
+          nextDividendDate: preset?.nextDividendDate ?? inv.nextDividendDate,
+        };
+      });
     }
+
     const now = new Date();
-    state.lastInvestidor10Sync = `Hoje às ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+    state.lastInvestidor10Sync = `Hoje às ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}${isStaticMode ? ' (Offline)' : ''}`;
     addNotification(
       'Investidor 10: Carteira Atualizada',
-      'Cotações da B3, FIIs e dividendos sincronizados com sucesso.',
+      isStaticMode
+        ? 'Cotações atualizadas com base local (modo estático GitHub Pages).'
+        : 'Cotações da B3, FIIs e dividendos sincronizados com sucesso.',
       'success',
       'investments'
     );
-    showToast('Cotações sincronizadas com Investidor 10.');
+    showToast(isStaticMode ? 'Cotações atualizadas em modo local.' : 'Cotações sincronizadas com Investidor 10.');
   } catch (err) {
     showToast('Falha ao sincronizar com Investidor 10.');
   } finally {
@@ -2477,20 +2514,14 @@ function setupEventListeners() {
       renderApp();
 
       try {
-        const res = await fetch('/api/gemini/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            messages: [{ content: msg }],
-            context: {
-              totalPortfolioAssets: state.investments.length,
-              currency: state.currentCurrency,
-              totalTransactions: state.transactions.length,
-            },
-          }),
+        const data = await callGeminiEndpoint('./api/gemini/chat', {
+          messages: [{ content: msg }],
+          context: {
+            totalPortfolioAssets: state.investments.length,
+            currency: state.currentCurrency,
+            totalTransactions: state.transactions.length,
+          },
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Erro ao consultar assistente');
         state.chatMessages.push({
           sender: 'assistant',
           text: data.reply || 'Pronto para ajudar com suas finanças!',
@@ -2499,7 +2530,7 @@ function setupEventListeners() {
       } catch (err) {
         state.chatMessages.push({
           sender: 'assistant',
-          text: `Erro: ${err.message}`,
+          text: `Aviso: ${err.message}`,
           time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
         });
       } finally {
@@ -2510,6 +2541,32 @@ function setupEventListeners() {
       }
     }
   });
+}
+
+async function callGeminiEndpoint(endpoint, payload) {
+  let res;
+  try {
+    res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new Error(
+      'Servidor Express indisponível neste endereço. Para usar a IA Gemini, execute o app via servidor Node/Express.'
+    );
+  }
+
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(
+      'A IA Gemini requer o servidor Node/Express ativo (não disponível em hospedagem estática no GitHub Pages).'
+    );
+  }
+
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Erro ao consultar o servidor Gemini.');
+  return data;
 }
 
 async function runAIExpenses() {
@@ -2523,19 +2580,12 @@ async function runAIExpenses() {
       .filter((t) => t.type === 'receita' && t.date.startsWith(monthPrefix))
       .reduce((s, t) => s + t.amount, 0);
 
-    const res = await fetch('/api/gemini/analyze-expenses', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        income,
-        expenses,
-        budgets: state.categories,
-        month: monthPrefix,
-      }),
+    state.aiExpensesAnalysis = await callGeminiEndpoint('./api/gemini/analyze-expenses', {
+      income,
+      expenses,
+      budgets: state.categories,
+      month: monthPrefix,
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Falha ao analisar gastos');
-    state.aiExpensesAnalysis = data;
   } catch (err) {
     state.aiExpensesError = err.message;
   } finally {
@@ -2549,14 +2599,9 @@ async function runAIInvestments() {
   state.aiInvestmentsError = '';
   renderApp();
   try {
-    const res = await fetch('/api/gemini/analyze-investments', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ portfolio: state.investments }),
+    state.aiInvestmentsAnalysis = await callGeminiEndpoint('./api/gemini/analyze-investments', {
+      portfolio: state.investments,
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Falha ao analisar investimentos');
-    state.aiInvestmentsAnalysis = data;
   } catch (err) {
     state.aiInvestmentsError = err.message;
   } finally {

@@ -1553,6 +1553,11 @@ tbody tr:hover {
   }
 }
 
+.noscript-banner {
+  padding: 16px;
+  text-align: center;
+}
+
 @media print {
   .sidebar,
   .topbar,

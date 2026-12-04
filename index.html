@@ -1,18 +1,495 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>FinVance - Gestor Financeiro Inteligente & Investidor 10</title>
-    <meta name="description" content="Controle completo de gastos com categorias, orçamentos personalizados, alertas de limites, modo escuro elegante, IA para análise financeira e oportunidades de investimentos, sincronização automática Investidor 10, suporte multi-moeda e integração Open Finance com bancos brasileiros." />
-    <meta property="og:title" content="FinVance - Gestor Financeiro Inteligente & Investidor 10" />
-    <meta property="og:description" content="Controle completo de gastos com categorias, orçamentos personalizados, alertas de limites, modo escuro elegante, IA para análise financeira e oportunidades de investimentos, sincronização automática Investidor 10, suporte multi-moeda e integração Open Finance com bancos brasileiros." />
+    <title>FinVance - Gestor Financeiro Inteligente &amp; Investidor 10</title>
+    <meta
+      name="description"
+      content="Controle completo de gastos com categorias, orçamentos personalizados, alertas de limites, modo escuro elegante, IA para análise financeira e oportunidades de investimentos, sincronização automática Investidor 10, suporte multi-moeda e integração Open Finance com bancos brasileiros."
+    />
+    <meta property="og:title" content="FinVance - Gestor Financeiro Inteligente &amp; Investidor 10" />
+    <meta
+      property="og:description"
+      content="Controle completo de gastos com categorias, orçamentos personalizados, alertas de limites, modo escuro elegante, IA para análise financeira e oportunidades de investimentos, sincronização automática Investidor 10, suporte multi-moeda e integração Open Finance com bancos brasileiros."
+    />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <!-- Tela de Autenticação (Login / Cadastro) -->
+    <section id="auth-screen" class="auth-screen hidden" aria-label="Autenticação FinVance">
+      <div class="auth-card">
+        <div class="auth-header">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+              <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+            </svg>
+          </div>
+          <h1 class="auth-title">Fin<span>Vance</span></h1>
+          <p class="auth-subtitle">Gestão financeira, Investidor 10 e controle de devedores</p>
+        </div>
+
+        <div class="segmented-control" role="tablist" aria-label="Modo de acesso">
+          <button type="button" id="auth-tab-login" class="segmented-btn" role="tab" aria-selected="false">
+            Entrar na Conta
+          </button>
+          <button type="button" id="auth-tab-register" class="segmented-btn active" role="tab" aria-selected="true">
+            Novo Cadastro
+          </button>
+        </div>
+
+        <div id="auth-feedback" class="alert-box alert-danger hidden" role="alert"></div>
+
+        <form id="auth-form" class="form-stack">
+          <div id="auth-name-group" class="field">
+            <label for="auth-name">Nome Completo</label>
+            <input id="auth-name" type="text" placeholder="Seu nome completo" autocomplete="name" />
+          </div>
+
+          <div class="field">
+            <label for="auth-email">E-mail</label>
+            <input id="auth-email" type="email" required placeholder="seu.email@exemplo.com" autocomplete="email" />
+          </div>
+
+          <div class="field">
+            <label for="auth-password">Senha</label>
+            <div class="input-with-action">
+              <input id="auth-password" type="password" required placeholder="••••••••" autocomplete="current-password" />
+              <button type="button" id="auth-toggle-password" class="icon-btn-inline" aria-label="Mostrar ou ocultar senha">
+                Exibir
+              </button>
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input id="auth-remember" type="checkbox" checked />
+            <span>Permanecer conectado (entrar direto nas próximas visitas)</span>
+          </label>
+
+          <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-full">
+            Concluir Cadastro e Entrar
+          </button>
+        </form>
+
+        <p class="auth-footnote">
+          Sessão local segura · Entrada direta automática quando já cadastrado
+        </p>
+      </div>
+    </section>
+
+    <!-- Aplicação Principal -->
+    <div id="app-shell" class="app-shell hidden">
+      <!-- Overlay mobile para sidebar -->
+      <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+      <!-- Barra Lateral de Navegação -->
+      <aside id="sidebar" class="sidebar" aria-label="Menu principal">
+        <div class="sidebar-brand">
+          <button type="button" id="brand-home-btn" class="brand-btn">
+            <span class="brand-mark-sm" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+                <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+              </svg>
+            </span>
+            <span class="brand-wordmark">Fin<span>Vance</span></span>
+          </button>
+          <button type="button" id="sidebar-close-btn" class="icon-btn mobile-only" aria-label="Fechar menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <nav class="sidebar-nav" id="sidebar-nav">
+          <button type="button" class="nav-link active" data-tab="dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="9" x="3" y="3" rx="1" /><rect width="7" height="5" x="14" y="3" rx="1" /><rect width="7" height="9" x="14" y="12" rx="1" /><rect width="7" height="5" x="3" y="16" rx="1" /></svg>
+            <span>Visão Geral</span>
+          </button>
+          <button type="button" class="nav-link" data-tab="transactions">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" /><path d="M8 7h8M8 12h8M8 17h5" /></svg>
+            <span>Transações</span>
+          </button>
+          <button type="button" class="nav-link" data-tab="budgets">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></svg>
+            <span>Orçamentos</span>
+          </button>
+          <button type="button" class="nav-link" data-tab="investments">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 7-8.5 8.5-5-5L2 17" /><path d="M16 7h6v6" /></svg>
+            <span>Investidor 10</span>
+          </button>
+          <button type="button" class="nav-link" data-tab="debtors">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17" /><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9" /><path d="m2 16 6 6" /><circle cx="16" cy="9" r="2.9" /><circle cx="6" cy="5" r="3" /></svg>
+            <span>A Receber</span>
+            <span id="nav-debtors-overdue" class="nav-count hidden">0</span>
+          </button>
+          <button type="button" class="nav-link" data-tab="openfinance">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" x2="21" y1="22" y2="22" /><line x1="6" x2="6" y1="18" y2="11" /><line x1="10" x2="10" y1="18" y2="11" /><line x1="14" x2="14" y1="18" y2="11" /><line x1="18" x2="18" y1="18" y2="11" /><polygon points="12 2 20 7 4 7" /></svg>
+            <span>Open Finance</span>
+          </button>
+          <button type="button" class="nav-link" data-tab="ai">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" /></svg>
+            <span>Assistente IA</span>
+          </button>
+          <button type="button" class="nav-link" data-tab="reports">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg>
+            <span>Relatórios</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <a
+            href="https://investidor10.com.br"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="external-portal-link"
+            title="Abrir o portal oficial Investidor 10"
+          >
+            <span>Site Investidor 10</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>
+          </a>
+        </div>
+      </aside>
+
+      <!-- Área Principal -->
+      <div class="workspace-main">
+        <!-- Cabeçalho Superior Limpo -->
+        <header class="topbar">
+          <div class="topbar-left">
+            <button type="button" id="sidebar-open-btn" class="icon-btn mobile-only" aria-label="Abrir menu">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" x2="20" y1="12" y2="12" /><line x1="4" x2="20" y1="6" y2="6" /><line x1="4" x2="20" y1="18" y2="18" /></svg>
+            </button>
+            <div class="breadcrumb">
+              <span class="breadcrumb-root">FinVance</span>
+              <span aria-hidden="true">/</span>
+              <span id="topbar-section-title" class="breadcrumb-current">Visão Geral</span>
+            </div>
+          </div>
+
+          <div class="topbar-actions">
+            <!-- Seletor de Moeda -->
+            <div class="dropdown-wrap">
+              <button type="button" id="currency-btn" class="btn btn-outline btn-sm" aria-expanded="false">
+                <span id="currency-symbol" class="accent-text">R$</span>
+                <span id="currency-code">BRL</span>
+              </button>
+              <div id="currency-menu" class="dropdown-menu hidden" role="menu">
+                <div class="dropdown-title">Moeda de Exibição</div>
+                <button type="button" class="dropdown-item" data-currency="BRL">R$ · Real Brasileiro</button>
+                <button type="button" class="dropdown-item" data-currency="USD">US$ · Dólar Americano</button>
+                <button type="button" class="dropdown-item" data-currency="EUR">€ · Euro Europeu</button>
+                <button type="button" class="dropdown-item" data-currency="BTC">₿ · Bitcoin</button>
+              </div>
+            </div>
+
+            <!-- Modo Claro / Escuro -->
+            <button type="button" id="theme-toggle-btn" class="icon-btn" aria-label="Alternar tema claro ou escuro" title="Alternar tema">
+              <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-15.07 7.07 1.41-1.41m11.32-11.32 1.41-1.41" /></svg>
+              <svg id="theme-icon-moon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+            </button>
+
+            <!-- Notificações -->
+            <div class="dropdown-wrap">
+              <button type="button" id="notif-btn" class="icon-btn" aria-label="Notificações" aria-expanded="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
+                <span id="notif-unread-badge" class="icon-counter hidden">0</span>
+              </button>
+              <div id="notif-menu" class="dropdown-menu dropdown-wide hidden">
+                <div class="dropdown-header">
+                  <span>Alertas e Notificações</span>
+                  <button type="button" id="notif-mark-all-btn" class="link-btn">Marcar lidas</button>
+                </div>
+                <div id="notif-list" class="notif-list"></div>
+              </div>
+            </div>
+
+            <!-- Menu do Usuário -->
+            <div class="dropdown-wrap">
+              <button type="button" id="user-menu-btn" class="btn btn-outline btn-sm" aria-expanded="false">
+                <span id="user-avatar-initial" class="user-initial">U</span>
+                <span id="user-name-label" class="user-name-text">Usuário</span>
+              </button>
+              <div id="user-menu" class="dropdown-menu hidden">
+                <div class="dropdown-user-info">
+                  <strong id="user-menu-fullname">Usuário</strong>
+                  <span id="user-menu-email">email@exemplo.com</span>
+                </div>
+                <button type="button" id="logout-btn" class="dropdown-item">Sair da Conta</button>
+                <button type="button" id="reset-data-trigger-btn" class="dropdown-item danger-text">Zerar Tudo e Começar do Zero</button>
+              </div>
+            </div>
+
+            <!-- Ação Principal -->
+            <button type="button" id="open-new-tx-btn" class="btn btn-primary btn-sm">
+              + Novo Lançamento
+            </button>
+          </div>
+        </header>
+
+        <!-- Faixa de Alerta de Orçamento -->
+        <div id="budget-alert-banner" class="alert-banner hidden" role="status">
+          <div class="alert-banner-content">
+            <span id="budget-alert-text"></span>
+            <div class="alert-banner-actions">
+              <button type="button" id="budget-alert-goto-btn" class="link-btn">Ver Orçamentos</button>
+              <button type="button" id="budget-alert-dismiss-btn" class="icon-btn-sm" aria-label="Dispensar alerta">×</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Conteúdo Dinâmico das 8 Visões -->
+        <main id="main-content" class="main-content"></main>
+
+        <!-- Rodapé Discreto -->
+        <footer class="app-footer">
+          <span>FinVance · Gestão Financeira Pessoal, Investidor 10 e Open Finance Brasil</span>
+          <a href="https://investidor10.com.br" target="_blank" rel="noopener noreferrer">Portal Investidor 10</a>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Modal: Novo Lançamento -->
+    <div id="modal-transaction" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-tx-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="modal-tx-title">Novo Lançamento</h2>
+          <button type="button" class="icon-btn modal-close" data-close-modal="modal-transaction" aria-label="Fechar">×</button>
+        </div>
+        <form id="tx-form" class="form-stack">
+          <div class="segmented-control segmented-3" role="group" aria-label="Tipo de lançamento">
+            <button type="button" class="segmented-btn active" data-tx-type="despesa">Despesa</button>
+            <button type="button" class="segmented-btn" data-tx-type="receita">Receita</button>
+            <button type="button" class="segmented-btn" data-tx-type="investimento">Investimento</button>
+          </div>
+          <div class="field">
+            <label for="tx-description">Descrição</label>
+            <input id="tx-description" type="text" required placeholder="Ex: Supermercado, Salário, Aporte FII..." />
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="tx-amount">Valor (R$)</label>
+              <input id="tx-amount" type="number" step="0.01" min="0.01" required placeholder="0,00" />
+            </div>
+            <div class="field">
+              <label for="tx-date">Data</label>
+              <input id="tx-date" type="date" required />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="tx-category">Categoria</label>
+              <select id="tx-category"></select>
+            </div>
+            <div class="field">
+              <label for="tx-method">Pagamento</label>
+              <select id="tx-method">
+                <option value="Pix">Pix</option>
+                <option value="Cartão de Crédito">Cartão de Crédito</option>
+                <option value="Cartão de Débito">Cartão de Débito</option>
+                <option value="Boleto">Boleto</option>
+                <option value="Transferência">Transferência</option>
+                <option value="Dinheiro">Dinheiro</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="tx-bank">Conta / Banco</label>
+            <select id="tx-bank"></select>
+          </div>
+          <div class="field">
+            <label for="tx-notes">Observações (opcional)</label>
+            <input id="tx-notes" type="text" placeholder="Detalhes adicionais..." />
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-outline" data-close-modal="modal-transaction">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Salvar Lançamento</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Novo Ativo (Investidor 10) -->
+    <div id="modal-investment" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-inv-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="modal-inv-title">Cadastrar Ativo na Carteira</h2>
+          <button type="button" class="icon-btn modal-close" data-close-modal="modal-investment" aria-label="Fechar">×</button>
+        </div>
+        <form id="inv-form" class="form-stack">
+          <div class="field">
+            <label>Atalhos Populares B3 &amp; Cripto</label>
+            <div id="inv-presets" class="preset-grid"></div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="inv-ticker">Ticker / Código</label>
+              <input id="inv-ticker" type="text" required placeholder="Ex: MXRF11, PETR4" />
+            </div>
+            <div class="field">
+              <label for="inv-type">Classe do Ativo</label>
+              <select id="inv-type">
+                <option value="Ação">Ação</option>
+                <option value="FII">FII</option>
+                <option value="Renda Fixa">Renda Fixa</option>
+                <option value="Cripto">Cripto</option>
+                <option value="BDR">BDR</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="inv-name">Nome do Ativo</label>
+            <input id="inv-name" type="text" required placeholder="Ex: Maxi Renda FII" />
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="inv-qty">Quantidade / Cotas</label>
+              <input id="inv-qty" type="number" step="any" min="0.0001" required placeholder="10" />
+            </div>
+            <div class="field">
+              <label for="inv-avg">Preço Médio (R$)</label>
+              <input id="inv-avg" type="number" step="0.01" min="0.01" required placeholder="0,00" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="inv-sector">Setor</label>
+              <input id="inv-sector" type="text" placeholder="Ex: Financeiro, Logístico" />
+            </div>
+            <div class="field">
+              <label for="inv-broker">Corretora</label>
+              <input id="inv-broker" type="text" placeholder="Ex: BTG, XP, NuInvest" />
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-outline" data-close-modal="modal-investment">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Adicionar Ativo</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Novo Devedor / Empréstimo -->
+    <div id="modal-debtor" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-deb-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="modal-deb-title">Anotar Pessoa Que Me Deve</h2>
+          <button type="button" class="icon-btn modal-close" data-close-modal="modal-debtor" aria-label="Fechar">×</button>
+        </div>
+        <form id="deb-form" class="form-stack">
+          <div class="field">
+            <label for="deb-name">Nome da Pessoa</label>
+            <input id="deb-name" type="text" required placeholder="Ex: João Silva" />
+          </div>
+          <div class="field">
+            <label for="deb-desc">Motivo / Descrição</label>
+            <input id="deb-desc" type="text" placeholder="Ex: Empréstimo pessoal, venda parcelada..." />
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="deb-original">Valor Emprestado (R$)</label>
+              <input id="deb-original" type="number" step="0.01" min="0.01" required placeholder="0,00" />
+            </div>
+            <div class="field">
+              <label for="deb-agreed">Valor Acordado c/ Juros (R$)</label>
+              <input id="deb-agreed" type="number" step="0.01" min="0.01" required placeholder="0,00" />
+            </div>
+          </div>
+          <p id="deb-profit-preview" class="helper-metric">Lucro previsto: R$ 0,00 (0,0%)</p>
+          <div class="grid-2">
+            <div class="field">
+              <label for="deb-loan-date">Data do Empréstimo</label>
+              <input id="deb-loan-date" type="date" required />
+            </div>
+            <div class="field">
+              <label for="deb-due-date">Data de Vencimento</label>
+              <input id="deb-due-date" type="date" required />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="deb-phone">WhatsApp / Telefone</label>
+              <input id="deb-phone" type="text" placeholder="Ex: 11999998888" />
+            </div>
+            <div class="field">
+              <label for="deb-pix">Sua Chave Pix p/ Cobrança</label>
+              <input id="deb-pix" type="text" placeholder="CPF, e-mail ou telefone" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="deb-notes">Observações (opcional)</label>
+            <input id="deb-notes" type="text" placeholder="Combinado de pagamento..." />
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-outline" data-close-modal="modal-debtor">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Salvar Cobrança</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Registrar Pagamento de Devedor -->
+    <div id="modal-debtor-payment" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-pay-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="modal-pay-title">Registrar Recebimento</h2>
+          <button type="button" class="icon-btn modal-close" data-close-modal="modal-debtor-payment" aria-label="Fechar">×</button>
+        </div>
+        <form id="pay-form" class="form-stack">
+          <p id="pay-debtor-summary" class="helper-metric"></p>
+          <div class="field">
+            <label for="pay-amount">Valor Recebido (R$)</label>
+            <div class="input-with-action">
+              <input id="pay-amount" type="number" step="0.01" min="0.01" required placeholder="0,00" />
+              <button type="button" id="pay-fill-all-btn" class="icon-btn-inline">Quitar Restante</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="pay-method">Forma de Recebimento</label>
+            <select id="pay-method">
+              <option value="Pix">Pix</option>
+              <option value="Dinheiro">Dinheiro</option>
+              <option value="Transferência">Transferência</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pay-notes">Observação</label>
+            <input id="pay-notes" type="text" placeholder="Ex: Primeira parcela" />
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-outline" data-close-modal="modal-debtor-payment">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Confirmar Recebimento</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Confirmar Limpeza Total -->
+    <div id="modal-confirm-reset" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-reset-title">
+      <div class="modal-card modal-card-sm">
+        <div class="modal-header">
+          <h2 id="modal-reset-title">Zerar Todos os Dados</h2>
+          <button type="button" class="icon-btn modal-close" data-close-modal="modal-confirm-reset" aria-label="Fechar">×</button>
+        </div>
+        <p class="modal-body-text">
+          Tem certeza que deseja apagar todos os lançamentos, ativos, orçamentos, devedores e contas bancárias para começar do zero?
+        </p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close-modal="modal-confirm-reset">Cancelar</button>
+          <button type="button" id="confirm-reset-btn" class="btn btn-danger">Sim, Zerar Tudo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notificação Toast Temporária -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <script type="module" src="/app.js"></script>
   </body>
 </html>
-

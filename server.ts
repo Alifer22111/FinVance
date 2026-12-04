@@ -1,7 +1,7 @@
 import express from 'express';
 import type { Request, Response } from 'express';
 import { createServer as createViteServer } from 'vite';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, Type } from '@google/genai';
 import dotenv from 'dotenv';
 import path from 'path';
 
@@ -262,44 +262,8 @@ app.post('/api/gemini/analyze-expenses', async (req: Request, res: Response) => 
     }
 
     if (!apiKey) {
-      // Fallback response if API key is not configured in local environment
-      return res.json({
-        overallHealthScore: 78,
-        summary: `No mês de ${month || 'atual'}, seus gastos representam uma proporção equilibrada da sua renda, mas há oportunidades de otimização em Delivery e Lazer.`,
-        keyInsights: [
-          'Você gastou mais em Alimentação fora de casa do que o planejado.',
-          'Sua reserva para investimentos atingiu a meta inicial de 15% da renda.',
-          'Custos fixos com assinaturas digitais podem ser reduzidos em até R$ 85,00/mês.',
-        ],
-        monthlySavingsTips: [
-          {
-            category: 'Alimentação',
-            action: 'Reduzir pedidos de delivery para 1x na semana',
-            potentialMonthlySaving: 320.0,
-            impact: 'Alto',
-          },
-          {
-            category: 'Lazer e Streaming',
-            action: 'Cancelar serviços de streaming com baixo uso e migrar para plano família',
-            potentialMonthlySaving: 64.9,
-            impact: 'Médio',
-          },
-          {
-            category: 'Contas Fixas',
-            action: 'Renegociar plano de internet banda larga e operadora móvel',
-            potentialMonthlySaving: 80.0,
-            impact: 'Médio',
-          },
-        ],
-        budgetAlerts: [
-          'Atenção: A categoria Alimentação ultrapassou 85% do teto estipulado.',
-        ],
-        rule50_30_20: {
-          needsPercentage: 52,
-          wantsPercentage: 28,
-          savingsPercentage: 20,
-          assessment: 'Excelente! Sua distribuição está muito próxima da regra padrão de ouro 50-30-20.',
-        },
+      return res.status(500).json({
+        error: 'Chave da API Gemini não configurada no servidor. Verifique Settings > Secrets.',
       });
     }
 
@@ -307,39 +271,53 @@ app.post('/api/gemini/analyze-expenses', async (req: Request, res: Response) => 
 Analise os dados financeiros do usuário abaixo para o mês de ${month || 'vigente'}:
 Renda Mensal: R$ ${income || 0}
 Despesas por Categoria: ${JSON.stringify(expenses || [])}
-Orçamentos Definidos: ${JSON.stringify(budgets || [])}
-
-Retorne ESTRITAMENTE um JSON válido (sem tags markdown, sem blocos \`\`\`json) com a seguinte estrutura:
-{
-  "overallHealthScore": <número de 0 a 100>,
-  "summary": "<resumo executivo profissional de 2 a 3 frases>",
-  "keyInsights": ["<insight 1>", "<insight 2>", "<insight 3>"],
-  "monthlySavingsTips": [
-    {
-      "category": "<nome da categoria>",
-      "action": "<ação clara e prática para economizar>",
-      "potentialMonthlySaving": <valor numérico estimado em R$>,
-      "impact": "<Alto | Médio | Baixo>"
-    }
-  ],
-  "budgetAlerts": ["<alerta de teto excedido ou próximo>"],
-  "rule50_30_20": {
-    "needsPercentage": <número>,
-    "wantsPercentage": <número>,
-    "savingsPercentage": <número>,
-    "assessment": "<avaliação da conformidade com 50% necessidades, 30% desejos, 20% poupança/investimentos>"
-  }
-}`;
+Orçamentos Definidos: ${JSON.stringify(budgets || [])}`;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
+      model: 'gemini-4-hydrogen',
       contents: prompt,
       config: {
         responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            overallHealthScore: { type: Type.NUMBER },
+            summary: { type: Type.STRING },
+            keyInsights: {
+              type: Type.ARRAY,
+              items: { type: Type.STRING },
+            },
+            monthlySavingsTips: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  category: { type: Type.STRING },
+                  action: { type: Type.STRING },
+                  potentialMonthlySaving: { type: Type.NUMBER },
+                  impact: { type: Type.STRING },
+                },
+              },
+            },
+            budgetAlerts: {
+              type: Type.ARRAY,
+              items: { type: Type.STRING },
+            },
+            rule50_30_20: {
+              type: Type.OBJECT,
+              properties: {
+                needsPercentage: { type: Type.NUMBER },
+                wantsPercentage: { type: Type.NUMBER },
+                savingsPercentage: { type: Type.NUMBER },
+                assessment: { type: Type.STRING },
+              },
+            },
+          },
+        },
       },
     });
 
-    const text = response.text || '{}';
+    const text = (response.text ?? '{}').trim();
     const json = JSON.parse(text);
     res.json(json);
   } catch (error: any) {
@@ -354,91 +332,59 @@ app.post('/api/gemini/analyze-investments', async (req: Request, res: Response) 
     const { portfolio, marketQuotes } = req.body;
 
     if (!apiKey) {
-      // High quality fallback
-      return res.json({
-        marketSentiment: 'Mercado favorável para FIIs com P/VP com desconto e Ações pagadoras de dividendos com P/L atrativo.',
-        portfolioHealth: 'Carteira bem diversificada entre Renda Fixa, Fundos Imobiliários e Ações de valor.',
-        opportunities: [
-          {
-            ticker: 'MXRF11',
-            type: 'FII',
-            recommendation: 'COMPRAR (Oportunidade do Dia)',
-            fairPrice: 'R$ 10,80',
-            currentPrice: 'R$ 9,85',
-            upsidePotential: '+9.6%',
-            dividendYield: '12.6%',
-            reason: 'Negociando abaixo do valor patrimonial (P/VP 0,98) com proventos mensais consistentes e alta liquidez na B3.',
-          },
-          {
-            ticker: 'PETR4',
-            type: 'Ação',
-            recommendation: 'COMPRAR (Geração de Caixa)',
-            fairPrice: 'R$ 44,50',
-            currentPrice: 'R$ 38,45',
-            upsidePotential: '+15.7%',
-            dividendYield: '14.8%',
-            reason: 'P/L de 4,82 muito abaixo da média histórica e forte pagamento de dividendos extraordinários.',
-          },
-          {
-            ticker: 'HGLG11',
-            type: 'FII',
-            recommendation: 'COMPRAR / ACUMULAR',
-            fairPrice: 'R$ 170,00',
-            currentPrice: 'R$ 159,40',
-            upsidePotential: '+6.6%',
-            dividendYield: '9.1%',
-            reason: 'Galpões logísticos de alto padrão AAA com vacância baixa e P/VP de 0,96.',
-          },
-        ],
-        assetSignals: [
-          { ticker: 'MXRF11', signal: 'COMPRAR', note: 'Hora excelente para aporte mensal.' },
-          { ticker: 'PETR4', signal: 'COMPRAR', note: 'Margem de segurança acima do preço teto Bazin.' },
-          { ticker: 'VALE3', signal: 'MANTER', note: 'Aguardar definição de demanda do minério na China.' },
-          { ticker: 'WEGE3', signal: 'AGUARDAR_CORREÇÃO', note: 'Múltiplo P/L elevado (32x). Manter em carteira sem novos aportes agressivos.' },
-          { ticker: 'BTC', signal: 'APORTE_FRACIONADO', note: 'Estratégia DCA semanal recomendada.' },
-        ],
+      return res.status(500).json({
+        error: 'Chave da API Gemini não configurada no servidor. Verifique Settings > Secrets.',
       });
     }
 
     const prompt = `Você é um analista CNPI sênior e estrategista de investimentos na B3 focado em métricas do Investidor 10 (P/VP, P/L, Dividend Yield, Preço Teto Bazin, Fórmula de Graham).
-Analise a carteira de investimentos e as cotações atuais abaixo:
+Analise a carteira de investimentos e as cotações atuais abaixo e indique oportunidades de compra do dia e sinais por ativo:
 Carteira do usuário: ${JSON.stringify(portfolio || [])}
-Cotações Investidor 10: ${JSON.stringify(marketQuotes || MARKET_QUOTES)}
-
-Retorne ESTRITAMENTE um JSON com as recomendações de compra, oportunidades do dia e análise de risco:
-{
-  "marketSentiment": "<Visão geral do mercado brasileiro atual e juros Selic>",
-  "portfolioHealth": "<Avaliação do equilíbrio e diversificação>",
-  "opportunities": [
-    {
-      "ticker": "<Código B3 ou Cripto>",
-      "type": "<Ação | FII | BDR | Renda Fixa | Cripto>",
-      "recommendation": "<COMPRAR (Oportunidade do Dia) | COMPRAR / ACUMULAR | MANTER | REALIZAR LUCRO>",
-      "fairPrice": "<Preço Justo Graham / Bazin formatado em R$>",
-      "currentPrice": "<Preço Atual>",
-      "upsidePotential": "<Ex: +12.4%>",
-      "dividendYield": "<Ex: 11.2%>",
-      "reason": "<Justificativa fundamentalista objetiva com base em indicadores>"
-    }
-  ],
-  "assetSignals": [
-    {
-      "ticker": "<ticker>",
-      "signal": "<COMPRAR | MANTER | AGUARDAR_CORREÇÃO | REALIZAR_LUCRO>",
-      "note": "<Dica rápida se é a hora de comprar ou aguardar>"
-    }
-  ]
-}`;
+Cotações Investidor 10: ${JSON.stringify(marketQuotes || MARKET_QUOTES)}`;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
+      model: 'gemini-4-hydrogen',
       contents: prompt,
       config: {
         responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            marketSentiment: { type: Type.STRING },
+            portfolioHealth: { type: Type.STRING },
+            opportunities: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  ticker: { type: Type.STRING },
+                  type: { type: Type.STRING },
+                  recommendation: { type: Type.STRING },
+                  fairPrice: { type: Type.STRING },
+                  currentPrice: { type: Type.STRING },
+                  upsidePotential: { type: Type.STRING },
+                  dividendYield: { type: Type.STRING },
+                  reason: { type: Type.STRING },
+                },
+              },
+            },
+            assetSignals: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  ticker: { type: Type.STRING },
+                  signal: { type: Type.STRING },
+                  note: { type: Type.STRING },
+                },
+              },
+            },
+          },
+        },
       },
     });
 
-    const text = response.text || '{}';
+    const text = (response.text ?? '{}').trim();
     const json = JSON.parse(text);
     res.json(json);
   } catch (error: any) {
@@ -453,8 +399,8 @@ app.post('/api/gemini/chat', async (req: Request, res: Response) => {
     const { messages, context } = req.body;
 
     if (!apiKey) {
-      return res.json({
-        reply: 'Olá! Sou seu assistente de finanças e investimentos FinVance. Como posso ajudar com seus gastos, orçamentos ou oportunidades na B3 e Investidor 10 hoje?',
+      return res.status(500).json({
+        error: 'Chave da API Gemini não configurada no servidor. Verifique Settings > Secrets.',
       });
     }
 
@@ -463,11 +409,10 @@ Suas respostas são claras, práticas, encorajadoras e baseadas em dados finance
 Sempre ofereça orientações com cálculos reais de economia, preço teto Bazin/Graham ou redução de gastos.
 Contexto do usuário no app: ${JSON.stringify(context || {})}`;
 
-    // Format chat history
     const userPrompt = messages && messages.length > 0 ? messages[messages.length - 1].content : 'Olá';
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
+      model: 'gemini-4-hydrogen',
       contents: userPrompt,
       config: {
         systemInstruction,
